@@ -3,6 +3,7 @@ from io import BytesIO
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from PIL import Image, UnidentifiedImageError
 from .ocr_engine import extract_passport
@@ -10,6 +11,13 @@ from .excel_manager import save_passport, list_passports, get_excel_path, ensure
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 app = FastAPI(title="Passport OCR to Excel", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 class PassportRecord(BaseModel):
