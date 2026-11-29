@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passport OCR Management</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-icon">P</div><div><strong>Passport OCR</strong><small>Document Management System</small></div></div>
+  <span class="local-tag">● LOCAL APPLICATION</span>
+</header>
+<main class="container">
+  <section class="intro">
+    <div><p class="eyebrow">PASSPORT DATA AUTOMATION</p><h1>Passport Scanner</h1>
+    <p class="muted">Scan a passport, review extracted details, and save verified information to Excel.</p></div>
+    <a class="button secondary" href="/download">↓ Download Excel</a>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading"><div><h2>01. Upload passport</h2><p class="muted">Use a clear, front-facing image of the passport information page.</p></div></div>
+    <div class="upload-grid">
+      <label class="dropzone" for="fileInput">
+        <div class="upload-symbol">↑</div><strong>Choose passport image(s)</strong>
+        <span>JPG, PNG, WEBP or BMP · Max 12 MB each · Several at once is fine</span>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" multiple>
+      </label>
+      <div class="camera-box">
+        <div class="camera-placeholder" id="cameraPlaceholder">Camera preview will appear here</div>
+        <video id="video" autoplay playsinline hidden></video>
+        <canvas id="canvas" hidden></canvas>
+        <div class="camera-actions"><button class="button secondary" id="cameraStart">Start camera</button><button class="button secondary" id="capture" disabled>Capture photo</button></div>
+      </div>
+    </div>
+    <div class="selected-file" id="selectedFile">No image selected</div>
+    <button class="button primary" id="scanButton" disabled>Scan passport</button>
+    <div class="status" id="scanStatus" role="status"></div>
+  </section>
+
+  <section class="panel" id="reviewPanel" hidden>
+    <div class="section-heading"><div><h2>02. Review extracted information</h2><p class="muted">Check every field against the passport before saving.</p></div><span class="review-tag">REVIEW REQUIRED</span></div>
+    <div class="notice" id="mrzNotice">MRZ validation status will appear here.</div>
+    <form id="passportForm">
+      <div class="form-grid">
+        <label>Passport Number *<input name="passport_number" required maxlength="30"></label>
+        <label>Surname<input name="surname"></label>
+        <label>Given Name<input name="given_name"></label>
+        <label>Full Name<input name="full_name"></label>
+        <label>Nationality<input name="nationality"></label>
+        <label>Date of Birth<input name="date_of_birth" type="date"></label>
+        <label>Gender<select name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+        <label>Date of Issue<input name="date_of_issue" placeholder="YYYY-MM-DD or as printed"></label>
+        <label>Date of Expiry<input name="date_of_expiry" type="date"></label>
+        <label>Place of Birth<input name="place_of_birth"></label>
+        <label>Place of Issue<input name="place_of_issue"></label>
+        <label>Personal Number<input name="personal_number"></label>
+        <label class="wide">Remarks<textarea name="remarks" rows="2" placeholder="Optional notes"></textarea></label>
+      </div>
+      <div class="form-footer"><span class="muted small">* Required field</span><div class="footer-actions"><button type="button" class="button secondary" id="skipButton" hidden>Skip this →</button><button type="submit" class="button primary" id="saveButton">✓ Verify & Save to Excel</button></div></div>
+    </form>
+    <details class="raw-details"><summary>View raw OCR text (troubleshooting)</summary><pre id="rawText"></pre></details>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading"><div><h2>03. Saved passport records</h2><p class="muted">Records currently stored in your local Excel workbook.</p></div><button class="button secondary" id="refreshButton">↻ Refresh</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Passport No.</th><th>Full Name</th><th>Nationality</th><th>Date of Birth</th><th>Expiry</th><th>Status</th></tr></thead><tbody id="recordsBody"><tr><td colspan="6" class="empty">Loading records…</td></tr></tbody></table></div>
+    <p class="muted small" id="recordCount"></p>
+  </section>
+  <footer>
+    <div><strong>MADE BY PRABIN CHAUDHARY ❤️</strong></div>
+    <div>Passport OCR runs on this computer. Always verify extracted details against the original passport.</div>
+</footer>
+</main>
+<script src="/static/script.js"></script>
+</body>
+</html>
