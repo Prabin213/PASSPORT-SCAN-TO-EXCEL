@@ -26,6 +26,8 @@ FIELD_LABELS = {
     "date_of_issue": [r"DATE\s+OF\s+ISSUE", r"ISSUE\s+DATE", r"DATE\s+OF\s+ISSUANCE"],
     "place_of_birth": [r"PLACE\s+OF\s+BIRTH", r"BIRTH\s+PLACE"],
     "place_of_issue": [r"PLACE\s+OF\s+ISSUE", r"ISSUING\s+AUTHORITY", r"AUTHORITY"],
+    "surname": [r"SURNAME"],
+    "given_name": [r"GIVEN\s+NAMES?"],
 }
 # Any printed label, used to tell labels apart from the values next to them.
 LABEL_RE = re.compile("|".join(
@@ -252,14 +254,25 @@ def extract_passport(image: Image.Image) -> dict:
             best_page, rotation, best_readings, best_score = page, name, readings, score
         if score >= FULLY_VALID:
             break
-    parsed = best_mrz(best_readings + _read_mrz(best_page, thorough=True)[0]) if best_readings else {}
-
     lines = _ocr_lines(best_page)
+    mrz_readings = best_readings + _read_mrz(best_page, thorough=True)[0]
+    # The full-page OCR text may capture MRZ lines that band-based reading
+    # misses (e.g. when no MRZ bands are detected or the psm-6 crop read is
+    # garbled), so always try parsing it as a fallback.
+    full_mrz = parse_td3("\n".join(line["text"] for line in lines)[:12000])
+    if full_mrz:
+        mrz_readings.append(full_mrz)
+    parsed = best_mrz(mrz_readings) if mrz_readings else {}
     return {
         "passport_number": parsed.get("passport_number", ""),
-        "surname": parsed.get("surname", ""),
-        "given_name": parsed.get("given_name", ""),
-        "full_name": parsed.get("full_name", ""),
+        "surname": parsed.get("surname") or _find_label_value(lines, "surname"),
+        "given_name": parsed.get("given_name") or _find_label_value(lines, "given_name"),
+        "full_name": parsed.get("full_name") or " ".join(
+            x for x in [
+                parsed.get("given_name") or _find_label_value(lines, "given_name"),
+                parsed.get("surname") or _find_label_value(lines, "surname"),
+            ] if x
+        ),
         "nationality": parsed.get("nationality", ""),
         "date_of_birth": parsed.get("date_of_birth", ""),
         "gender": parsed.get("gender", ""),

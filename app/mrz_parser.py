@@ -62,7 +62,7 @@ def _line2_candidate(line: str):
     stray characters in front of it. Returns (checks, line) or None.
     """
     best = None
-    for start in range(min(6, len(line))):
+    for start in range(max(0, len(line) - 43)):
         l2 = line[start:start + 44].ljust(44, "<")
         # Check digits are numeric, dates are numeric, sex is M/F/<.
         shape = (l2[9].isdigit() + l2[13:19].isdigit() + l2[19].isdigit()
@@ -77,7 +77,8 @@ def _line2_candidate(line: str):
 
 def _line1_candidate(line: str) -> str:
     # TD3 line 1: P< issuer surname<<given names<<...
-    for start in range(min(6, len(line))):
+    # Search the whole line since MRZ can be embedded in garbage OCR output.
+    for start in range(max(0, len(line) - 43)):
         l1 = line[start:start + 44].ljust(44, "<")
         if l1[0] == "P" and l1[2:5].isalpha():
             return l1
@@ -123,11 +124,16 @@ def parse_td3(text: str) -> dict:
         line = _clean_line(line)
         if len(line) < 36:
             continue
-        lower = _line2_candidate(line)
-        if lower and not l2:
-            checks, l2 = lower
-        elif not l1:
+        # Both MRZ lines can sit on the same OCR line when garbage text is
+        # merged with the MRZ, so try each independently and stop early.
+        if not l2:
+            lower = _line2_candidate(line)
+            if lower:
+                checks, l2 = lower
+        if not l1:
             l1 = _line1_candidate(line)
+        if l1 and l2:
+            break
     return _fields(l1, l2, checks) if l1 or l2 else {}
 
 FULLY_VALID = 36
