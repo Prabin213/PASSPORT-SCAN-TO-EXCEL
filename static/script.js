@@ -108,10 +108,22 @@ function showCurrentResult(prefix = "") {
       : "Scan completed. Review and correct the fields below.") + failLine,
     batchFailures.length ? "error" : "success");
 }
+const MONTHS = {"jan":1,"feb":2,"mar":3,"apr":4,"may":5,"jun":6,"jul":7,"aug":8,"sep":9,"oct":10,"nov":11,"dec":12};
+function _toISODate(text) {
+  // Backend dates arrive as "DD Mon YYYY" (e.g. "29 Jan 2007"); HTML5 date
+  // inputs need "YYYY-MM-DD". Return the input unchanged when it can't be parsed.
+  const match = /^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/.exec(text);
+  if (!match) return text;
+  const month = MONTHS[match[2].toLowerCase()];
+  if (!month) return text;
+  return `${match[3]}-${String(month).padStart(2,'0')}-${String(match[1]).padStart(2,'0')}`;
+}
 function fillForm(data) {
   for (const [key,value] of Object.entries(data)) {
     const field = form.elements.namedItem(key);
-    if (field && typeof value === "string") field.value = value;
+    if (!field || typeof value !== "string") continue;
+    // HTML5 date inputs require YYYY-MM-DD; convert DD Mon YYYY accordingly.
+    field.value = (field.type === "date") ? _toISODate(value) : value;
   }
 }
 function advance(prefix = "") {
