@@ -24,6 +24,8 @@ ROTATIONS = [
 # Printed labels of the fields that are not in the MRZ.
 FIELD_LABELS = {
     "date_of_issue": [r"DATE\s+OF\s+ISSUE", r"ISSUE\s+DATE", r"DATE\s+OF\s+ISSUANCE"],
+    "date_of_birth": [r"DATE\s+OF\s+BIRTH", r"BIRTH\s+DATE"],
+    "date_of_expiry": [r"DATE\s+OF\s+EXPIRY", r"EXPIRY\s+DATE"],
     "place_of_birth": [r"PLACE\s+OF\s+BIRTH", r"BIRTH\s+PLACE"],
     "place_of_issue": [r"PLACE\s+OF\s+ISSUE", r"ISSUING\s+AUTHORITY", r"AUTHORITY"],
     "surname": [r"SURNAME"],
@@ -227,17 +229,31 @@ def _find_label_value(lines: list[dict], field: str) -> str:
     return ""
 
 def _normalize_date(text: str) -> str:
-    # Printed dates such as "07 AUG 2026" stay as DD Mon YYYY (e.g. "07 Aug 2026"),
-    # matching the format used for MRZ dates.
-    match = re.fullmatch(r"(\d{1,2})\s+([A-Z]+)\.?\s+(\d{4})", text)
-    if match:
-        month = MONTHS.get(match.group(2)[:3])
-        try:
-            d = date(int(match.group(3)), month, int(match.group(1)))
-        except (TypeError, ValueError):
-            return text
-        return f"{int(match.group(1)):02d} {_MONTH_NAMES[month]} {int(match.group(3))}"
-    return text
+    text = text.replace("/", " ").replace("-", " ").replace(".", " ").strip()
+    parts = text.split()
+    if len(parts) != 3:
+        return text
+    
+    try:
+        # Try to parse based on format: YYYY MM DD or DD MM YYYY
+        if len(parts[0]) == 4:
+            year, month, day = int(parts[0]), parts[1], int(parts[2])
+        else:
+            day, month, year = int(parts[0]), parts[1], int(parts[2])
+        
+        # Month parsing
+        if isinstance(month, str):
+            # Try name
+            m = next((m for m, name in _MONTH_NAMES.items() if name.lower() == month.lower()[:3]), None)
+            if m is None:
+                # Try digit
+                month = int(month)
+            else:
+                month = m
+        
+        return f"{day:02d} {_MONTH_NAMES[month]} {year}"
+    except (ValueError, TypeError, KeyError):
+        return text
 
 def extract_passport(image: Image.Image) -> dict:
     configure_tesseract()
@@ -274,10 +290,10 @@ def extract_passport(image: Image.Image) -> dict:
             ] if x
         ),
         "nationality": parsed.get("nationality", ""),
-        "date_of_birth": parsed.get("date_of_birth", ""),
+        "date_of_birth": parsed.get("date_of_birth") or _normalize_date(_find_label_value(lines, "date_of_birth")),
         "gender": parsed.get("gender", ""),
         "date_of_issue": _normalize_date(_find_label_value(lines, "date_of_issue")),
-        "date_of_expiry": parsed.get("date_of_expiry", ""),
+        "date_of_expiry": parsed.get("date_of_expiry") or _normalize_date(_find_label_value(lines, "date_of_expiry")),
         "place_of_birth": _find_label_value(lines, "place_of_birth"),
         "place_of_issue": _find_label_value(lines, "place_of_issue"),
         "personal_number": parsed.get("personal_number", ""),
